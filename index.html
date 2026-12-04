@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Generador de códigos QR personalizables a partir de una URL o un contacto (vCard).">
+<title>Generador de códigos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>[hidden]:not([hidden=until-found i]){display:none!important}img{max-width:100%}</style>
+</head>
+<body>
+<style>
+/* VOICE everyday tool
+   IDEA a label printer: you set it up on the left, a printed sticker comes out on the right
+   PICTURE the live code drawn large on a graphite print bed, updating with every control
+   COLOUR white ground, ink #121417, graphite bed, signal red accent
+   TYPE Figtree 800 + Figtree
+   LAYOUT laptop: controls left, sticky preview right; phone: title, preview, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1114);--ink:light-dark(#121417,#eef0f3);--soft:light-dark(#5b616b,#a3a9b3);--line:light-dark(#dfe2e7,#2a2f36);--panel:light-dark(#f6f7f9,#171a1f);--bed:light-dark(#22262c,#060708);--acc:#e8352b;--ok:light-dark(#11804a,#4ccb87)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font-weight:800;font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+.lede{color:var(--soft);margin:0 0 22px;max-width:62ch}
+.grid{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:880px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.stage{position:sticky;top:16px;align-self:start}}
+.ctrl{display:flex;flex-direction:column;gap:14px;order:2}
+@media(min-width:880px){.ctrl{order:0}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.panel h2{font-size:17px;margin:0;font-weight:800}
+label.f{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:14px}
+input[type=text],input[type=url],input[type=tel],input[type=email],select,textarea{font:16px Figtree,system-ui,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+textarea{resize:vertical;min-height:80px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.hint{font-size:13px;color:var(--soft);font-weight:400}
+.hint.err{color:var(--acc);font-weight:600}
+.hint.good{color:var(--ok)}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5em,1fr));gap:6px}
+.seg button,.chips button{font:600 14px Figtree,sans-serif;padding:9px 6px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);cursor:pointer;min-height:42px}
+.seg button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg button:hover,.chips button:hover{border-color:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.color{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:var(--bg);font-weight:400;font-size:14px}
+.color input{width:34px;height:30px;border:0;padding:0;background:none;cursor:pointer;flex:none}
+.color span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{display:flex;align-items:center;gap:6px;padding:6px 10px}
+.chips svg{width:22px;height:22px;flex:none}
+.presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.5em,1fr));gap:8px}
+.presets button{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:8px 4px;cursor:pointer;font:600 13px Figtree,sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px}
+.presets button:hover{border-color:var(--ink)}
+.presets i{display:block;width:36px;height:36px;border-radius:8px}
+.stage{display:flex;flex-direction:column;gap:12px}
+.bed{background:var(--bed);border-radius:16px;min-height:clamp(300px,44vw,520px);display:grid;place-items:center;padding:clamp(18px,4vw,44px);position:relative;overflow:hidden}
+.bed::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,#3a3f47 0 14px,transparent 14px 22px);opacity:.6}
+#out{width:100%;display:grid;place-items:center}
+#out svg{display:block;max-width:min(100%,420px);max-height:440px;width:100%;height:auto;filter:drop-shadow(0 3px 0 rgba(0,0,0,.3));animation:out .3s ease-out}
+#out svg.bar{max-width:100%}
+@keyframes out{from{transform:translateY(-10px);opacity:.5}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#out svg{animation:none}}
+.empty{color:#c9ced6;text-align:center;max-width:30ch}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft)}
+.meta b{color:var(--ink);font-weight:600}
+.warn{font-size:14px;color:var(--acc);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.btn{font:600 15px Figtree,sans-serif;padding:11px 16px;border-radius:10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.acts label.f{flex:1 1 130px}
+.status{font-size:14px;min-height:1.5em;color:var(--soft)}
+.logo-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.logo-row img{width:44px;height:44px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff}
+@media(max-width:600px){.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+<div class="wrap">
+  <h1>Generador de códigos QR y de barras</h1>
+  <p class="lede">Crea un código para tu página web o tu tarjeta de contacto y dale tu estilo: colores, degradado, forma de los puntos y esquinas, logo al centro y marco con texto.</p>
+
+  <div class="grid">
+    <div class="ctrl">
+      <form class="panel" id="form" autocomplete="off">
+        <h2>1. Qué contiene</h2>
+        <div class="seg" id="srcs" role="group" aria-label="Contenido"></div>
+
+        <div id="src-web" class="srcbox">
+          <label class="f">Dirección de la página
+            <input type="url" id="url" value="https://www.ejemplo.com/menu" spellcheck="false" inputmode="url">
+          </label>
+        </div>
+
+        <div id="src-vcard" class="srcbox" hidden>
+          <div class="two">
+            <label class="f">Nombre<input type="text" id="vFirst" value="Ana"></label>
+            <label class="f">Apellidos<input type="text" id="vLast" value="García López"></label>
+            <label class="f">Empresa<input type="text" id="vOrg" value="Estudio Norte"></label>
+            <label class="f">Cargo<input type="text" id="vTitle" value="Directora"></label>
+            <label class="f">Teléfono<input type="tel" id="vTel" value="+52 55 5555 0100"></label>
+            <label class="f">Correo<input type="email" id="vMail" value="ana@ejemplo.com"></label>
+          </div>
+          <label class="f" style="margin-top:10px">Sitio web<input type="url" id="vWeb" value="https://www.ejemplo.com"></label>
+          <label class="f" style="margin-top:10px">Dirección<input type="text" id="vAdr" value=""></label>
+          <p class="hint" style="margin:8px 0 0">Datos de ejemplo. Al escanearlo, el teléfono ofrece guardar el contacto.</p>
+        </div>
+
+        <div id="src-text" class="srcbox" hidden>
+          <label class="f">Texto libre<textarea id="txt">Hola, este es un texto de prueba.</textarea></label>
+        </div>
+
+        <div id="src-ean" class="srcbox" hidden>
+          <label class="f">Número del producto (12 o 13 dígitos)
+            <input type="text" id="ean" value="750123456789" inputmode="numeric">
+          </label>
+        </div>
+
+        <div id="typeRow">
+          <span class="f" style="font-weight:600;font-size:14px">Tipo de código</span>
+          <div class="seg" id="types" role="group" aria-label="Tipo de código" style="margin-top:5px"></div>
+        </div>
+        <span class="hint" id="hint">&nbsp;</span>
+      </form>
+
+      <div class="panel">
+        <h2>2. Estilo</h2>
+        <div class="presets" id="presets"></div>
+        <div class="two">
+          <label class="color"><input type="color" id="fg" value="#121417"><span>Color</span></label>
+          <label class="color"><input type="color" id="bg" value="#ffffff"><span>Fondo</span></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="grad"> Degradado</label>
+        <div class="two" id="gradRow" hidden>
+          <label class="color"><input type="color" id="fg2" value="#e8352b"><span>Segundo color</span></label>
+          <label class="f">Dirección
+            <select id="gdir"><option value="d">Diagonal</option><option value="v">Vertical</option><option value="h">Horizontal</option><option value="r">Radial</option></select>
+          </label>
+        </div>
+        <div class="qrOnly">
+          <span class="f" style="font-weight:600;font-size:14px">Forma de los puntos</span>
+          <div class="chips" id="dotShapes" style="margin-top:5px"></div>
+        </div>
+        <div class="qrOnly">
+          <span class="f" style="font-weight:600;font-size:14px">Esquinas</span>
+          <div class="chips" id="eyeShapes" style="margin-top:5px"></div>
+        </div>
+        <div class="two qrOnly">
+          <label class="chk"><input type="checkbox" id="eyeOwn"> Color propio en esquinas</label>
+          <label class="color" id="eyeColorBox" hidden><input type="color" id="eyeColor" value="#e8352b"><span>Esquinas</span></label>
+        </div>
+        <div class="two barOnly" hidden>
+          <label class="f">Altura<input type="range" id="bh" min="40" max="160" value="90"></label>
+          <label class="chk"><input type="checkbox" id="bText" checked> Texto bajo las barras</label>
+        </div>
+        <label class="f">Margen<input type="range" id="quiet" min="1" max="6" value="3"></label>
+      </div>
+
+      <div class="panel qrOnly">
+        <h2>3. Logo al centro</h2>
+        <div class="logo-row">
+          <input type="file" id="logoFile" accept="image/*">
+          <img id="logoPrev" alt="" hidden>
+          <button type="button" class="btn" id="logoDel" hidden>Quitar</button>
+        </div>
+        <div class="two">
+          <label class="f">Tamaño<input type="range" id="logoSize" min="14" max="30" value="22"></label>
+          <label class="chk"><input type="checkbox" id="logoPad" checked> Fondo detrás del logo</label>
+        </div>
+        <span class="hint">Con logo se usa la corrección de errores máxima para que siga leyéndose.</span>
+        <label class="f">Corrección de errores
+          <select id="ecl"><option value="L">Baja (7 %)</option><option value="M" selected>Media (15 %)</option><option value="Q">Alta (25 %)</option><option value="H">Máxima (30 %)</option></select>
+        </label>
+      </div>
+
+      <div class="panel">
+        <h2>4. Marco con texto</h2>
+        <div class="seg" id="frames" role="group" aria-label="Marco"></div>
+        <div class="two" id="frameRow">
+          <label class="f">Texto<input type="text" id="ftext" value="ESCANÉAME" maxlength="28"></label>
+          <label class="color"><input type="color" id="fcolor" value="#121417"><span>Color del marco</span></label>
+        </div>
+      </div>
+    </div>
+
+    <section class="stage" aria-live="polite">
+      <div class="bed"><div id="out"></div></div>
+      <div class="meta" id="meta"></div>
+      <div class="warn" id="warn"></div>
+      <div class="acts">
+        <button class="btn main" id="dlPng" type="button">Descargar PNG</button>
+        <button class="btn" id="dlSvg" type="button">Descargar SVG</button>
+      </div>
+      <div class="acts">
+        <label class="f">Copias en hoja A4
+          <select id="copies"><option value="1">1 grande</option><option value="6">6 (2 × 3)</option><option value="12" selected>12 (3 × 4)</option><option value="24">24 (4 × 6)</option></select>
+        </label>
+        <button class="btn" id="dlPdf" type="button">Hoja para imprimir (PDF)</button>
+      </div>
+      <div class="status" id="status"></div>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SRCS = [['web','Página web'],['vcard','Contacto'],['text','Texto'],['ean','Producto']];
+const TYPES = [['QR','QR'],['CODE128','Código de barras']];
+const DOTS = [['square','Cuadrado'],['round','Suave'],['dot','Puntos'],['diamond','Rombo'],['bars','Barras']];
+const EYES = [['square','Cuadrada'],['round','Redondeada'],['circle','Circular'],['leaf','Hoja']];
+const FRAMES = [['none','Sin marco'],['bottom','Texto abajo'],['top','Texto arriba'],['border','Solo borde']];
+const PRESETS = [
+  {n:'Clásico', fg:'#000000', bg:'#ffffff', grad:false, dot:'square', eye:'square', eyeOwn:false, frame:'none'},
+  {n:'Moderno', fg:'#121417', bg:'#ffffff', grad:false, dot:'round', eye:'round', eyeOwn:true, eyeColor:'#e8352b', frame:'bottom', fcolor:'#121417'},
+  {n:'Océano', fg:'#0a4fd6', fg2:'#00a3a3', bg:'#ffffff', grad:true, gdir:'d', dot:'dot', eye:'circle', eyeOwn:true, eyeColor:'#062c7a', frame:'bottom', fcolor:'#0a4fd6'},
+  {n:'Atardecer', fg:'#d1246b', fg2:'#d9480f', bg:'#fff8f1', grad:true, gdir:'v', dot:'round', eye:'leaf', eyeOwn:false, frame:'top', fcolor:'#d1246b'},
+  {n:'Bosque', fg:'#1d5c3a', bg:'#f2f7f0', grad:false, dot:'bars', eye:'round', eyeOwn:true, eyeColor:'#0e3320', frame:'border', fcolor:'#1d5c3a'},
+  {n:'Noche', fg:'#ffffff', bg:'#14161c', grad:false, dot:'diamond', eye:'leaf', eyeOwn:true, eyeColor:'#ffcf3a', frame:'bottom', fcolor:'#ffcf3a'}
+];
+const st = {src:'web', type:'QR', dot:'round', eye:'round', frame:'bottom', logo:null, svg:'', ok:false, name:'codigo'};
+
+function segHTML(list, cur){ return list.map(([v,l]) => `<button type="button" data-v="${v}" aria-pressed="${v===cur}">${l}</button>`).join(''); }
+function iconDot(k){
+  const s = {square:'<rect x="3" y="3" width="7" height="7"/><rect x="12" y="3" width="7" height="7"/><rect x="3" y="12" width="7" height="7"/>',
+    round:'<rect x="3" y="3" width="16" height="7" rx="3.5"/><rect x="3" y="3" width="7" height="16" rx="3.5"/>',
+    dot:'<circle cx="6.5" cy="6.5" r="3.3"/><circle cx="15.5" cy="6.5" r="3.3"/><circle cx="6.5" cy="15.5" r="3.3"/>',
+    diamond:'<path d="M6.5 2.5l4 4-4 4-4-4zM15.5 2.5l4 4-4 4-4-4zM6.5 11.5l4 4-4 4-4-4z"/>',
+    bars:'<rect x="3" y="3" width="7" height="16" rx="3.5"/><rect x="12" y="3" width="7" height="7" rx="3.5"/>'}[k];
+  return `<svg viewBox="0 0 22 22" fill="currentColor">${s}</svg>`;
+}
+function iconEye(k){ return `<svg viewBox="0 0 70 70" fill="currentColor"><path fill-rule="evenodd" d="${eyePath(0,0,10,k)}"/></svg>`; }
+function drawSeg(id, list, cur, icon){
+  $(id).innerHTML = list.map(([v,l]) => `<button type="button" data-v="${v}" aria-pressed="${v===cur}">${icon ? icon(v) : ''}${l}</button>`).join('');
+}
+function bindSeg(id, key){
+  $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.v; syncSegs(); render(); });
+}
+function syncSegs(){
+  [['srcs','src'],['types','type'],['dotShapes','dot'],['eyeShapes','eye'],['frames','frame']].forEach(([id,k]) =>
+    $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[k])));
+}
+$('srcs').innerHTML = segHTML(SRCS, st.src);
+$('types').innerHTML = segHTML(TYPES, st.type);
+drawSeg('dotShapes', DOTS, st.dot, iconDot);
+drawSeg('eyeShapes', EYES, st.eye, iconEye);
+$('frames').innerHTML = segHTML(FRAMES, st.frame);
+$('presets').innerHTML = PRESETS.map((p,i) => `<button type="button" data-i="${i}"><i style="background:${p.grad ? `linear-gradient(135deg,${p.fg},${p.fg2})` : p.fg};outline:6px solid ${p.bg};outline-offset:-6px;border:1px solid #0002"></i>${p.n}</button>`).join('');
+[['srcs','src'],['types','type'],['dotShapes','dot'],['eyeShapes','eye'],['frames','frame']].forEach(a => bindSeg(...a));
+
+$('presets').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const p = PRESETS[+b.dataset.i];
+  $('fg').value = p.fg; $('bg').value = p.bg; $('grad').checked = p.grad;
+  if (p.fg2) $('fg2').value = p.fg2; if (p.gdir) $('gdir').value = p.gdir;
+  $('eyeOwn').checked = p.eyeOwn; if (p.eyeColor) $('eyeColor').value = p.eyeColor;
+  if (p.fcolor) $('fcolor').value = p.fcolor;
+  st.dot = p.dot; st.eye = p.eye; st.frame = p.frame;
+  syncSegs(); render();
+});
+
+// ---------- content ----------
+function vEsc(s){ return s.replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1'); }
+function checkDigit(d){ let s = 0; for (let i = 0; i < d.length; i++) s += (+d[d.length-1-i]) * (i % 2 ? 1 : 3); return (10 - s % 10) % 10; }
+function content(){
+  if (st.src === 'web') {
+    let u = $('url').value.trim();
+    if (!u) return {err:'Escribe la dirección de la página.'};
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u;
+    if (!/^https?:\/\/[^\s.]+\.[^\s]{2,}/i.test(u)) return {err:'Esa dirección no parece válida. Ejemplo: www.tusitio.com'};
+    return {value:u, name:u.replace(/^https?:\/\/(www\.)?/,'').split(/[/?#]/)[0], note: u !== $('url').value.trim() ? 'Se añadió https:// al inicio.' : ''};
+  }
+  if (st.src === 'vcard') {
+    const g = id => $(id).value.trim();
+    if (!g('vFirst') && !g('vLast') && !g('vOrg')) return {err:'Escribe al menos un nombre o una empresa.'};
+    const L = ['BEGIN:VCARD','VERSION:3.0', `N:${vEsc(g('vLast'))};${vEsc(g('vFirst'))};;;`, `FN:${vEsc((g('vFirst')+' '+g('vLast')).trim() || g('vOrg'))}`];
+    if (g('vOrg')) L.push('ORG:' + vEsc(g('vOrg')));
+    if (g('vTitle')) L.push('TITLE:' + vEsc(g('vTitle')));
+    if (g('vTel')) L.push('TEL;TYPE=CELL:' + g('vTel').replace(/[^\d+]/g,''));
+    if (g('vMail')) L.push('EMAIL:' + g('vMail'));
+    if (g('vWeb')) L.push('URL:' + vEsc(g('vWeb')));
+    if (g('vAdr')) L.push('ADR;TYPE=WORK:;;' + vEsc(g('vAdr')) + ';;;;');
+    L.push('END:VCARD');
+    return {value:L.join('\n'), name:'contacto-' + (g('vFirst') || g('vOrg'))};
+  }
+  if (st.src === 'text') { const t = $('txt').value; return t.trim() ? {value:t, name:'texto'} : {err:'Escribe algún texto.'}; }
+  const v = $('ean').value.replace(/\s/g,'');
+  if (!/^\d+$/.test(v)) return {err:'Solo dígitos.'};
+  if (v.length === 12) { const c = checkDigit(v); return {value:v+c, name:'ean-'+v+c, note:`Dígito de control calculado: ${c}`}; }
+  if (v.length === 13) { const c = checkDigit(v.slice(0,12)); return c === +v[12] ? {value:v, name:'ean-'+v, note:'Dígito de control correcto.'} : {err:`El último dígito debería ser ${c}. Escribe solo los 12 primeros y lo calculo.`}; }
+  return {err:`Necesita 12 o 13 dígitos (llevas ${v.length}).`};
+}
+
+// ---------- QR drawing ----------
+function eyePath(x, y, u, k){ // 7x7 finder pattern at (x,y), module size u, ring + center
+  const sq = (x0,y0,s,r) => r ? `M${x0+r} ${y0}h${s-2*r}a${r} ${r} 0 0 1 ${r} ${r}v${s-2*r}a${r} ${r} 0 0 1 -${r} ${r}h-${s-2*r}a${r} ${r} 0 0 1 -${r} -${r}v-${s-2*r}a${r} ${r} 0 0 1 ${r} -${r}z` : `M${x0} ${y0}h${s}v${s}h-${s}z`;
+  const leaf = (x0,y0,s,r) => `M${x0+r} ${y0}h${s-r}v${s-r}a${r} ${r} 0 0 1 -${r} ${r}h-${s-r}v-${s-r}a${r} ${r} 0 0 1 ${r} -${r}z`;
+  const circ = (cx,cy,r) => `M${cx-r} ${cy}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 -${2*r} 0z`;
+  const c = 3.5*u;
+  if (k === 'circle') return circ(x+c,y+c,3.5*u) + circ(x+c,y+c,2.5*u) + circ(x+c,y+c,1.5*u);
+  if (k === 'leaf') return leaf(x,y,7*u,2.6*u) + leaf(x+u,y+u,5*u,1.8*u) + leaf(x+2*u,y+2*u,3*u,1.1*u);
+  const r = k === 'round';
+  return sq(x,y,7*u,r?2*u:0) + sq(x+u,y+u,5*u,r?1.4*u:0) + sq(x+2*u,y+2*u,3*u,r?u:0);
+}
+function qrSvg(text){
+  const logo = st.logo;
+  const ecl = logo ? 'H' : $('ecl').value;
+  qrcode.stringToBytes = s => Array.from(new TextEncoder().encode(s));
+  const q = qrcode(0, ecl); q.addData(text, 'Byte'); q.make();
+  const n = q.getModuleCount(), u = 10, m = +$('quiet').value, S = (n + 2*m) * u;
+  const inEye = (r,c) => (r < 7 && c < 7) || (r < 7 && c >= n-7) || (r >= n-7 && c < 7);
+  const lf = +$('logoSize').value / 100, lc = Math.ceil(n * lf) | 1, l0 = (n - lc) / 2;
+  const inLogo = (r,c) => logo && r >= Math.floor(l0) - 0 && r < Math.ceil(l0 + lc) && c >= Math.floor(l0) && c < Math.ceil(l0 + lc);
+  const AP = [[],[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90]][(n-17)/4] || [];
+  const inAlign = (r,c) => AP.some(ar => AP.some(ac => !inEye(ar,ac) && Math.abs(r-ar) <= 2 && Math.abs(c-ac) <= 2));
+  const solid = (r,c) => inAlign(r,c) || r === 6 || c === 6;
+  const dark = (r,c) => r >= 0 && c >= 0 && r < n && c < n && q.isDark(r,c) && !inEye(r,c) && !inLogo(r,c);
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    if (!dark(r,c)) continue;
+    const x = (c+m)*u, y = (r+m)*u;
+    if (st.dot === 'square' || (st.dot !== 'round' && solid(r,c))) d += `M${x} ${y}h${u}v${u}h-${u}z`;
+    else if (st.dot === 'dot') d += `M${x+u*.02} ${y+u/2}a${u*.48} ${u*.48} 0 1 0 ${u*.96} 0a${u*.48} ${u*.48} 0 1 0 -${u*.96} 0z`;
+    else if (st.dot === 'diamond') d += `M${x+u/2} ${y-u*.12}l${u*.62} ${u*.62}l-${u*.62} ${u*.62}l-${u*.62} -${u*.62}z`;
+    else if (st.dot === 'bars') {
+      if (dark(r-1,c) && !solid(r-1,c)) continue;
+      let k = 1; while (dark(r+k,c) && !solid(r+k,c)) k++;
+      const w = u*.88, h = k*u - u*.06, rr = w/2;
+      d += `M${x+u*.06+rr} ${y+u*.03}a${rr} ${rr} 0 0 1 ${rr} ${rr}v${h-2*rr}a${rr} ${rr} 0 0 1 -${w} 0v-${h-2*rr}a${rr} ${rr} 0 0 1 ${rr} -${rr}z`;
+    } else { // round: corner rounded only where both neighbours are empty
+      const R = u/2, T = !dark(r-1,c), B = !dark(r+1,c), Lf = !dark(r,c-1), Rt = !dark(r,c+1);
+      const tl = T && Lf ? R : 0, tr = T && Rt ? R : 0, br = B && Rt ? R : 0, bl = B && Lf ? R : 0;
+      d += `M${x+tl} ${y}h${u-tl-tr}` + (tr ? `a${R} ${R} 0 0 1 ${R} ${R}` : '') + `v${u-tr-br}` + (br ? `a${R} ${R} 0 0 1 -${R} ${R}` : '') + `h-${u-br-bl}` + (bl ? `a${R} ${R} 0 0 1 -${R} -${R}` : '') + `v-${u-bl-tl}` + (tl ? `a${R} ${R} 0 0 1 ${R} -${R}` : '') + 'z';
+    }
+  }
+  const eyes = [[m,m],[m+n-7,m],[m,m+n-7]].map(([cx,cy]) => eyePath(cx*u, cy*u, u, st.eye)).join('');
+  const fill = $('grad').checked ? 'url(#g)' : $('fg').value;
+  const eyeFill = $('eyeOwn').checked ? $('eyeColor').value : fill;
+  let logoEl = '';
+  if (logo) {
+    const box = lc*u, lx = (m + l0)*u, ly = lx, p = u*.6;
+    logoEl = ($('logoPad').checked ? `<rect x="${lx-p/2}" y="${ly-p/2}" width="${box+p}" height="${box+p}" rx="${u*1.2}" fill="${$('bg').value}"/>` : '') +
+      `<image href="${logo}" x="${lx+p/2}" y="${ly+p/2}" width="${box-p}" height="${box-p}" preserveAspectRatio="xMidYMid meet"/>`;
+  }
+  return {S, n, ecl, body:`<rect width="${S}" height="${S}" fill="${$('bg').value}"/><path d="${d}" fill="${fill}"/><path d="${eyes}" fill="${eyeFill}" fill-rule="evenodd"/>${logoEl}`};
+}
+function gradDef(W, H){
+  if (!$('grad').checked) return '';
+  const a = $('fg').value, b = $('fg2').value, dir = $('gdir').value;
+  if (dir === 'r') return `<radialGradient id="g" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
+  const c = {d:'x1="0" y1="0" x2="1" y2="1"', v:'x1="0" y1="0" x2="0" y2="1"', h:'x1="0" y1="0" x2="1" y2="0"'}[dir];
+  return `<linearGradient id="g" ${c}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+}
+function barBody(value, fmt){
+  const el = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  JsBarcode(el, value, {format:fmt, width:3, height:+$('bh').value, displayValue:$('bText').checked, font:'Arial', fontSize:22, margin:6 * +$('quiet').value, background:$('bg').value, lineColor:$('grad').checked ? $('fg').value : $('fg').value});
+  const W = parseFloat(el.getAttribute('width')), H = parseFloat(el.getAttribute('height'));
+  let inner = el.innerHTML;
+  if ($('grad').checked) inner = inner.replace(/fill:\s*[^;"]+;?/g, m => m).replace(/(<g[^>]*style="fill:)[^;"]+/g, '$1url(#g)');
+  return {W, H, body:inner};
+}
+function lum(hex){ const v = [1,3,5].map(i => parseInt(hex.substr(i,2),16)/255).map(c => c <= .03928 ? c/12.92 : ((c+.055)/1.055)**2.4); return .2126*v[0] + .7152*v[1] + .0722*v[2]; }
+function contrast(a,b){ const [x,y] = [lum(a),lum(b)].sort((p,q)=>q-p); return (x+.05)/(y+.05); }
+
+function compose(body, W, H){
+  const fr = st.frame, fc = $('fcolor').value, txt = $('ftext').value.trim();
+  const g = `<defs>${gradDef(W,H)}</defs>`;
+  if (fr === 'none') return {svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${g}${body}</svg>`, W, H};
+  const P = Math.round(Math.max(Math.min(W,H) * .06, W * .025)), band = (fr === 'border' || !txt) ? 0 : Math.round(Math.max(Math.min(W,H) * .2, W * .08)), R = P*1.4;
+  const TW = W + 2*P, TH = H + 2*P + band, oy = fr === 'top' ? P + band : P;
+  const tc = lum(fc) > .45 ? '#121417' : '#ffffff';
+  const fs = Math.min(band*.52, (TW - 2*P) / Math.max(txt.length, 1) * 1.6);
+  const ty = fr === 'top' ? P/2 + band/2 : H + 2*P - P/2 + band/2;
+  const text = band ? `<text x="${TW/2}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-family="Figtree, Arial, Helvetica, sans-serif" font-weight="800" font-size="${fs}" letter-spacing="${fs*.04}" fill="${tc}">${esc(txt)}</text>` : '';
+  return {svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${TW} ${TH}" width="${TW}" height="${TH}">${g}<rect width="${TW}" height="${TH}" rx="${R}" fill="${fc}"/><rect x="${P*.5}" y="${oy-P*.5}" width="${W+P}" height="${H+P}" rx="${R*.6}" fill="${$('bg').value}"/><svg x="${P}" y="${oy}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" overflow="visible">${body}</svg>${text}</svg>`, W:TW, H:TH};
+}
+
+function render(){
+  const isEan = st.src === 'ean', type = isEan ? 'EAN13' : st.type, isQR = type === 'QR';
+  document.querySelectorAll('.srcbox').forEach(b => b.hidden = b.id !== 'src-' + st.src);
+  $('typeRow').hidden = isEan;
+  document.querySelectorAll('.qrOnly').forEach(b => b.hidden = !isQR);
+  document.querySelectorAll('.barOnly').forEach(b => b.hidden = isQR);
+  $('gradRow').hidden = !$('grad').checked;
+  $('eyeColorBox').hidden = !$('eyeOwn').checked;
+  $('frameRow').hidden = st.frame === 'none';
+  $('ecl').disabled = !!st.logo;
+  if (st.logo) $('ecl').value = 'H';
+  const hint = $('hint'), warn = $('warn');
+  let c = content(); st.ok = false; warn.textContent = '';
+  if (!c.err && type === 'CODE128') {
+    if (/[^\x20-\x7E]/.test(c.value)) c = {err: st.src === 'vcard' ? 'Un contacto no cabe en un código de barras lineal. Usa QR.' : 'El código de barras no admite acentos, ñ ni saltos de línea. Usa QR.'};
+    else if (c.value.length > 60) c = {err:'Demasiado largo para un código de barras legible. Usa QR.'};
+  }
+  if (c.err) {
+    hint.textContent = c.err; hint.className = 'hint err';
+    $('out').innerHTML = '<p class="empty">Completa el contenido para ver tu código.</p>'; $('meta').textContent = '';
+  } else {
+    try {
+      let comp, info;
+      if (isQR) { const r = qrSvg(c.value); comp = compose(r.body, r.S, r.S); info = `<span><b>QR</b></span><span>${r.n} × ${r.n} módulos</span><span>Corrección ${r.ecl}</span>`; }
+      else { const r = barBody(c.value, type); comp = compose(r.body, r.W, r.H); info = `<span><b>${type === 'EAN13' ? 'EAN-13' : 'Code 128'}</b></span><span>${esc(c.value)}</span>`; }
+      st.svg = comp.svg; st.ok = true; st.name = (c.name || 'codigo').toLowerCase().replace(/[^\w\-]+/g,'-').replace(/^-|-$/g,'').slice(0,50) || 'codigo';
+      $('out').innerHTML = comp.svg;
+      $('out').firstElementChild.classList.toggle('bar', !isQR);
+      $('meta').innerHTML = info + `<span>${new TextEncoder().encode(c.value).length} bytes</span>`;
+      hint.textContent = c.note || '\u00a0'; hint.className = 'hint' + (c.note ? ' good' : '');
+      const cr = contrast($('fg').value, $('bg').value);
+      if (cr < 3) warn.textContent = 'Poco contraste entre color y fondo: puede que algunos lectores no lo escaneen.';
+      else if (lum($('fg').value) > lum($('bg').value) + .2) warn.textContent = 'Código claro sobre fondo oscuro: la mayoría de móviles lo leen, pero algunos lectores antiguos no.';
+    } catch (e) {
+      hint.textContent = 'Demasiado contenido para este código. Acórtalo o baja la corrección de errores.'; hint.className = 'hint err';
+      $('out').innerHTML = '<p class="empty">Sin código</p>';
+    }
+  }
+  ['dlPng','dlSvg','dlPdf'].forEach(id => $(id).disabled = !st.ok);
+}
+
+// ---------- logo ----------
+$('logoFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 320 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    st.logo = c.toDataURL('image/png'); $('logoPrev').src = st.logo; $('logoPrev').hidden = false; $('logoDel').hidden = false;
+    URL.revokeObjectURL(img.src); render();
+  };
+  img.onerror = () => { $('status').textContent = 'No se pudo leer esa imagen.'; };
+  img.src = URL.createObjectURL(f);
+});
+$('logoDel').onclick = () => { st.logo = null; $('logoFile').value = ''; $('logoPrev').hidden = true; $('logoDel').hidden = true; render(); };
+
+// ---------- export ----------
+function svgToCanvas(svg, px){
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = px / Math.max(img.width, img.height), c = document.createElement('canvas');
+      c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height); res(c);
+    };
+    img.onerror = rej;
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+async function save(filename, blob){
+  const s = $('status');
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    s.textContent = 'Descarga iniciada: ' + filename;
+  } catch (e) {
+    s.textContent = 'No se pudo descargar. Prueba con otro navegador.';
+  }
+}
+$('dlSvg').onclick = () => save(st.name + '.svg', new Blob([st.svg], {type:'image/svg+xml'}));
+$('dlPng').onclick = async () => { const c = await svgToCanvas(st.svg, 2000); c.toBlob(b => save(st.name + '.png', b), 'image/png'); };
+$('dlPdf').onclick = async () => {
+  const n = +$('copies').value, [cols, rows] = {1:[1,1],6:[2,3],12:[3,4],24:[4,6]}[n];
+  const DPI = 200, W = Math.round(8.27*DPI), H = Math.round(11.69*DPI), M = Math.round(.4*DPI);
+  const page = document.createElement('canvas'); page.width = W; page.height = H;
+  const g = page.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,W,H);
+  const cw = (W - 2*M) / cols, ch = (H - 2*M) / rows, pad = Math.min(cw,ch) * .08;
+  const src = await svgToCanvas(st.svg, Math.ceil(Math.max(cw, ch)));
+  const k = Math.min((cw - 2*pad) / src.width, (ch - 2*pad) / src.height), dw = src.width*k, dh = src.height*k;
+  g.strokeStyle = '#d0d4da'; g.setLineDash([8,8]);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const x = M + c*cw, y = M + r*ch;
+    if (n > 1) g.strokeRect(x+.5, y+.5, cw-1, ch-1);
+    g.drawImage(src, x + (cw-dw)/2, y + (ch-dh)/2, dw, dh);
+  }
+  page.toBlob(async b => save(st.name + '-hoja.pdf', makePdf(new Uint8Array(await b.arrayBuffer()), W, H)), 'image/jpeg', .95);
+};
+function makePdf(jpg, w, h){
+  const pw = 595.28, ph = 841.89, enc = new TextEncoder(), parts = [], offs = [];
+  let len = 0;
+  const push = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (i, f) => { offs[i] = len; push(`${i} 0 obj\n`); f(); push('\nendobj\n'); };
+  push('%PDF-1.4\n');
+  obj(1, () => push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => push('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+  obj(3, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
+  obj(4, () => { push(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); push(jpg); push('\nendstream'); });
+  const cs = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+  obj(5, () => push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+  const x = len;
+  push('xref\n0 6\n0000000000 65535 f \n' + [1,2,3,4,5].map(i => String(offs[i]).padStart(10,'0') + ' 00000 n \n').join(''));
+  push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts, {type:'application/pdf'});
+}
+
+$('form').addEventListener('submit', e => e.preventDefault());
+document.querySelector('.ctrl').addEventListener('input', e => { if (e.target.id !== 'logoFile') render(); });
+render();
+}
+</script>
+</body>
+</html>
